@@ -135,7 +135,7 @@ async function loadWords() {
       wordText.textContent = item.word;
 
       const link = document.createElement("a");
-      link.href = item.cambridge_url || "#";
+      link.href = "https://dictionary.cambridge.org/zht/詞典/英語/" + encodeURIComponent(item.word);
       link.target = "_blank";
       link.rel = "noopener";
       link.title = "查字典";
