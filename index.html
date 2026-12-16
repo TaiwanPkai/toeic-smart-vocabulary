@@ -393,10 +393,7 @@ async function loadWords() {
 
       const example = document.createElement("div");
       example.className = "flashcard-example";
-      
-      const escapedWord = item.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const regex = new RegExp(`(${escapedWord})`, "gi");
-      
+
       example.innerHTML = (item.example || "").replace(
         regex,
         "<strong>$1</strong>"
