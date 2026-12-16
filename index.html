@@ -104,11 +104,18 @@
   const API_URL = "https://script.google.com/macros/s/AKfycbzGftP-EzECFlpiubfRu6WCwnQv18Q39M_BBDa_uFa6mKPrvDYEROkfbGRMR8iDuiGd5A/exec";
 
  
+
 async function loadWords() {
   const list = document.getElementById("word-list");
 
+  list.textContent = "正在載入單字資料...";
+
   try {
     const response = await fetch(API_URL + "?action=getWords");
+    if (!response.ok) {
+      throw new Error("API 回應錯誤：" + response.status);
+    }
+
     const result = await response.json();
 
     if (!result.success) {
@@ -123,53 +130,38 @@ async function loadWords() {
 
       const word = document.createElement("div");
       word.className = "word";
-      
+
       const wordText = document.createElement("span");
       wordText.textContent = item.word;
-      
-      // 字典圖示
+
       const link = document.createElement("a");
-      link.href = item.cambridge_url;
+      link.href = item.cambridge_url || "#";
       link.target = "_blank";
       link.rel = "noopener";
       link.title = "查字典";
       link.setAttribute("aria-label", "查字典");
       link.textContent = "📖";
       link.style.textDecoration = "none";
-      link.style.fontSize = "20px";
       link.style.marginLeft = "8px";
-      
-      word.appendChild(wordText);
-      word.appendChild(link);
+
+      word.append(wordText, link);
 
       const meaning = document.createElement("div");
       meaning.className = "meaning";
       meaning.textContent =
         item.chinese_meaning || "尚未設定中文意思";
 
-      const link = document.createElement("a");
-      link.href = item.cambridge_url;
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.title = "查字典";
-      link.setAttribute("aria-label", "查字典");
-      
-      link.textContent = "📖";
-      link.style.textDecoration = "none";
-      link.style.fontSize = "20px";
-      link.style.marginLeft = "8px";
-
-      card.append(word, meaning, link);
+      card.append(word, meaning);
       list.appendChild(card);
     });
 
   } catch (error) {
-    list.textContent =
-      "資料載入失敗：" + error.message;
+    list.textContent = "資料載入失敗：" + error.message;
   }
 }
 
 loadWords();
+
 </script>
 
 </body>
