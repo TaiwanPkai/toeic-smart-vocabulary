@@ -272,7 +272,8 @@ async function loadWords() {
     }
 
     list.innerHTML = "";
-
+    const wrap = document.createElement("div");
+    wrap.className = "flashcard-wrap";
 
 
     const progress = document.createElement("div");
