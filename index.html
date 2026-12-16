@@ -1,0 +1,157 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TOEIC Smart Vocabulary</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, "Noto Sans TC", sans-serif;
+      background: #f4f6fa;
+      color: #263247;
+    }
+    header {
+      background: #23395d;
+      color: white;
+      padding: 24px 20px;
+    }
+    header h1 { margin: 0 0 8px; font-size: 25px; }
+    header p { margin: 0; color: #d8e3f5; }
+    main { max-width: 900px; margin: 28px auto; padding: 0 16px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px #172b4d12;
+    }
+    .stat-number { font-size: 28px; font-weight: bold; color: #315b9a; }
+    h2 { font-size: 20px; margin-top: 30px; }
+    .word-card { margin-top: 14px; }
+    .word { font-size: 25px; font-weight: bold; }
+    .meaning { color: #52647d; margin-top: 8px; }
+    .tag {
+      display: inline-block;
+      background: #e9f0fc;
+      color: #315b9a;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 11px 18px;
+      background: #315b9a;
+      color: white;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    button:hover { background: #244574; }
+    .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    footer { text-align: center; color: #8190a5; padding: 30px; }
+    @media (max-width: 600px) {
+      .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>TOEIC Smart Vocabulary</h1>
+  <p>智慧多益單字學習系統</p>
+</header>
+
+<main>
+  <section class="stats">
+    <div class="card">
+      <div>每日新單字目標</div>
+      <div class="stat-number">10</div>
+      <div>個單字</div>
+    </div>
+    <div class="card">
+      <div>學習目標</div>
+      <div class="stat-number">600</div>
+      <div>TOEIC 分數</div>
+    </div>
+    <div class="card">
+      <div>單字庫</div>
+      <div class="stat-number">30</div>
+      <div>已匯入單字</div>
+    </div>
+  </section>
+
+  <h2>今日單字</h2>
+  <div id="word-list">
+    <div class="card word-card">
+      <div class="word">Loading...</div>
+      <div class="meaning">正在載入單字資料</div>
+    </div>
+  </div>
+
+  <footer>TOEIC Smart Vocabulary © 2026</footer>
+</main>
+
+<script>
+  const API_URL = "";
+
+  async function loadWords() {
+    const list = document.getElementById("word-list");
+
+    if (!API_URL) {
+      list.innerHTML = `
+        <div class="card word-card">
+          <div class="word">網站首頁已建立！</div>
+          <div class="meaning">
+            下一步將連接 Google 試算表，載入你的 30 個多益單字。
+          </div>
+          <span class="tag">準備連線資料庫</span>
+        </div>`;
+      return;
+    }
+
+    try {
+      const response = await fetch(API_URL + "?action=getWords");
+      const words = await response.json();
+
+      list.innerHTML = "";
+
+      words.slice(0, 10).forEach(item => {
+        const card = document.createElement("div");
+        card.className = "card word-card";
+
+        const word = document.createElement("div");
+        word.className = "word";
+        word.textContent = item.word;
+
+        const meaning = document.createElement("div");
+        meaning.className = "meaning";
+        meaning.textContent = item.chinese_meaning || "尚未設定中文意思";
+
+        const link = document.createElement("a");
+        link.href = item.cambridge_url;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = "Cambridge 字典查詢";
+
+        card.append(word, meaning, link);
+        list.appendChild(card);
+      });
+    } catch (error) {
+      list.textContent = "資料載入失敗，請稍後再試。";
+    }
+  }
+
+  loadWords();
+</script>
+
+</body>
+</html>
