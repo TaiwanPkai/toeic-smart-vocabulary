@@ -71,24 +71,6 @@
 </header>
 
 <main>
-  <section class="stats">
-    <div class="card">
-      <div>每日新單字目標</div>
-      <div class="stat-number">10</div>
-      <div>個單字</div>
-    </div>
-    <div class="card">
-      <div>學習目標</div>
-      <div class="stat-number">600</div>
-      <div>TOEIC 分數</div>
-    </div>
-    <div class="card">
-      <div>單字庫</div>
-      <div class="stat-number">30</div>
-      <div>已匯入單字</div>
-    </div>
-  </section>
-
   <h2>今日單字</h2>
   <div id="word-list">
     <div class="card word-card">
@@ -506,7 +488,7 @@ async function loadWords() {
       feedbackRight.style.opacity = "0";
     });
 
-    wrap.append(card);
+    wrap.append(progress, card);
     list.appendChild(wrap);
 
     showCard();
