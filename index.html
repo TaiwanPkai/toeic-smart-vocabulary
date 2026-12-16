@@ -134,7 +134,13 @@ async function loadWords() {
       link.href = item.cambridge_url;
       link.target = "_blank";
       link.rel = "noopener";
-      link.textContent = "Cambridge 字典查詢";
+      link.title = "查字典";
+      link.setAttribute("aria-label", "查字典");
+      
+      link.textContent = "📖";
+      link.style.textDecoration = "none";
+      link.style.fontSize = "20px";
+      link.style.marginLeft = "8px";
 
       card.append(word, meaning, link);
       list.appendChild(card);
