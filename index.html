@@ -140,7 +140,7 @@ async function loadWords() {
     if (!result.success) throw new Error(result.message || "資料讀取失敗");
 
     const words = result.data.slice(0, 10);
-    await loadOnlineExamples(words);
+    loadOnlineExamples(words);
     if (!words.length) {
       list.textContent = "目前沒有單字資料";
       return;
