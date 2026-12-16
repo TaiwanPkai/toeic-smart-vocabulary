@@ -410,7 +410,7 @@ async function loadWords() {
     let dragging = false;
 
     card.addEventListener("pointerdown", e => {
-      if (!isFlipped) return;
+      if (!card.classList.contains("flipped")) return;
       if (e.target.closest("a, button")) return;
     
       startX = e.clientX;
