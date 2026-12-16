@@ -123,7 +123,12 @@ async function loadWords() {
 
       const word = document.createElement("div");
       word.className = "word";
-      word.textContent = item.word;
+      
+      const wordText = document.createElement("span");
+      wordText.textContent = item.word;
+      
+      word.appendChild(wordText);
+      word.appendChild(link);
 
       const meaning = document.createElement("div");
       meaning.className = "meaning";
