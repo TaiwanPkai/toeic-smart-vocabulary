@@ -82,6 +82,50 @@
 
  
 
+async function loadOnlineExamples(wordList) {
+  await Promise.all(wordList.map(async item => {
+    try {
+      const params = new URLSearchParams({
+        lang: "eng",
+        q: item.word,
+        sort: "relevance",
+        limit: "5",
+        showtrans: "matching"
+      });
+
+      params.set("trans:lang", "cmn");
+
+      const response = await fetch(
+        "https://api.tatoeba.org/v1/sentences?" + params
+      );
+
+      if (!response.ok) return;
+
+      const result = await response.json();
+
+      const sentence = (result.data || []).find(s =>
+        Array.isArray(s.translations) &&
+        s.translations.some(t => t.lang === "cmn")
+      );
+
+      if (!sentence) return;
+
+      item.example = sentence.text;
+
+      const translation =
+        sentence.translations.find(t =>
+          t.lang === "cmn" && t.is_direct
+        ) ||
+        sentence.translations.find(t => t.lang === "cmn");
+
+      item.example_zh = translation ? translation.text : "";
+
+    } catch (error) {
+      console.warn("例句載入失敗：", item.word, error);
+    }
+  }));
+}
+
 
 
 async function loadWords() {
@@ -96,6 +140,7 @@ async function loadWords() {
     if (!result.success) throw new Error(result.message || "資料讀取失敗");
 
     const words = result.data.slice(0, 10);
+    await loadOnlineExamples(words);
     if (!words.length) {
       list.textContent = "目前沒有單字資料";
       return;
@@ -398,8 +443,17 @@ async function loadWords() {
         regex,
         "<strong>$1</strong>"
 );
+const exampleTranslation = document.createElement("div");
+exampleTranslation.className = "flashcard-example-zh";
+exampleTranslation.textContent = item.example_zh || "暫無中文翻譯";
 
-back.append(meaning, pos, example, familiarityHint);
+back.append(
+  meaning,
+  pos,
+  example,
+  exampleTranslation,
+  familiarityHint
+);
     }
 
     function flipCard() {
