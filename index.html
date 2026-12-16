@@ -390,6 +390,7 @@ async function loadWords() {
     }
 
     function flipCard() {
+      isFlipped = !isFlipped;
       card.classList.toggle("flipped");
     }
 
@@ -410,8 +411,9 @@ async function loadWords() {
     let dragging = false;
 
     card.addEventListener("pointerdown", e => {
+      if (!isFlipped) return;
       if (e.target.closest("a, button")) return;
-
+    
       startX = e.clientX;
       startY = e.clientY;
       dragging = true;
