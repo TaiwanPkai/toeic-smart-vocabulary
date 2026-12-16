@@ -202,10 +202,19 @@ async function loadWords() {
           text-align: center;
           box-shadow: 0 5px 20px rgba(0,0,0,.08);
         }
-        .flashcard-back {
-          transform: rotateY(180deg);
-          background: #f8fafc;
-        }
+.flashcard-back {
+  transform: rotateY(180deg);
+  background: #f8fafc;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+
+  padding: 30px;
+  box-sizing: border-box;
+}
         .flashcard-dictionary {
           color: #64748b;
           font-size: 22px;
@@ -420,8 +429,9 @@ async function loadWords() {
       
       const frontExample = document.createElement("div");
       frontExample.className = "flashcard-example";
-      frontExample.innerHTML = (item.example || "").replace(
-        regex,
+      
+      frontExample.innerHTML = (item.example || "例句載入中…").replace(
+        new RegExp(`(${item.word})`, "gi"),
         "<strong>$1</strong>"
       );
       
