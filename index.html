@@ -378,7 +378,23 @@ async function loadWords() {
       hint.className = "flashcard-hint";
       hint.textContent = "點擊卡片查看中文解釋";
 
-      front.append(dictionary, word, sound, hint);
+      const familiarityHint = document.createElement("div");
+      familiarityHint.style.cssText = `
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+        margin-top: auto;
+        padding-top: 20px;
+        font-size: 12px;
+        font-weight: 500;
+      `;
+      
+      familiarityHint.innerHTML = `
+        <span style="color:#16A34A">← 記住了</span>
+        <span style="color:#D97706">還不熟悉 →</span>
+      `;
+      
+      front.append(dictionary, word, sound, hint, familiarityHint);
 
       const meaning = document.createElement("div");
       meaning.className = "flashcard-meaning";
