@@ -106,21 +106,28 @@
  
 
 
+
 async function loadWords() {
   const list = document.getElementById("word-list");
   list.textContent = "正在載入單字資料...";
 
   try {
     const response = await fetch(API_URL + "?action=getWords");
-    if (!response.ok) throw new Error("API 回應錯誤");
+    if (!response.ok) throw new Error("API 回應錯誤：" + response.status);
 
     const result = await response.json();
-    if (!result.success) throw new Error(result.message);
+    if (!result.success) throw new Error(result.message || "資料讀取失敗");
 
     const words = result.data.slice(0, 10);
-    let currentIndex = 0;
+    if (!words.length) {
+      list.textContent = "目前沒有單字資料";
+      return;
+    }
 
-    // 卡片樣式
+    let currentIndex = 0;
+    let suppressClick = false;
+
+    // 單字卡樣式
     if (!document.getElementById("flashcard-style")) {
       const style = document.createElement("style");
       style.id = "flashcard-style";
@@ -128,23 +135,28 @@ async function loadWords() {
         .flashcard-wrap {
           max-width: 420px;
           margin: 24px auto;
+          padding: 0 12px;
         }
         .flashcard-progress {
           text-align: center;
           color: #888;
-          margin-bottom: 14px;
+          margin-bottom: 16px;
           font-size: 14px;
         }
         .flashcard {
-          height: 380px;
+          height: 400px;
           perspective: 1000px;
-          cursor: pointer;
+          cursor: grab;
+          touch-action: pan-y;
+          user-select: none;
+          -webkit-user-select: none;
         }
+        .flashcard:active { cursor: grabbing; }
         .flashcard-inner {
           position: relative;
           width: 100%;
           height: 100%;
-          transition: transform .55s;
+          transition: transform .5s;
           transform-style: preserve-3d;
         }
         .flashcard.flipped .flashcard-inner {
@@ -155,7 +167,7 @@ async function loadWords() {
           inset: 0;
           backface-visibility: hidden;
           -webkit-backface-visibility: hidden;
-          border-radius: 20px;
+          border-radius: 22px;
           border: 1px solid #ddd;
           background: white;
           color: #222;
@@ -166,57 +178,95 @@ async function loadWords() {
           justify-content: center;
           align-items: center;
           text-align: center;
-          box-shadow: 0 5px 20px rgba(0,0,0,.07);
+          box-shadow: 0 5px 20px rgba(0,0,0,.08);
         }
         .flashcard-back {
           transform: rotateY(180deg);
           background: #f8fafc;
         }
+        .flashcard-dictionary {
+          color: #64748b;
+          font-size: 22px;
+          padding: 10px;
+          margin-bottom: 12px;
+          text-decoration: none;
+        }
         .flashcard-word {
-          font-size: 36px;
+          font-size: 38px;
           font-weight: 700;
           overflow-wrap: anywhere;
+        }
+        .flashcard-sound {
+          width: 64px;
+          height: 64px;
+          border: 0;
+          border-radius: 50%;
+          background: #2563eb;
+          color: white;
+          font-size: 28px;
+          margin-top: 30px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .flashcard-hint {
+          color: #999;
+          font-size: 13px;
+          margin-top: 35px;
         }
         .flashcard-meaning {
           font-size: 26px;
           font-weight: 600;
           margin: 18px 0;
         }
+        .flashcard-pos {
+          color: #64748b;
+          font-size: 15px;
+        }
         .flashcard-example {
           font-size: 16px;
           line-height: 1.7;
-          margin-top: 18px;
+          margin-top: 20px;
         }
-        .flashcard-hint {
-          color: #999;
-          font-size: 13px;
-          margin-top: 45px;
-        }
-        .flashcard-actions {
+        .swipe-hint {
           display: flex;
           justify-content: space-between;
           gap: 12px;
-          margin-top: 20px;
+          margin-top: 18px;
+          font-size: 14px;
         }
-        .flashcard-actions button {
+        .swipe-left, .swipe-right {
           flex: 1;
-          padding: 13px;
-          border: 0;
+          padding: 13px 6px;
           border-radius: 12px;
-          background: #2563eb;
+          text-align: center;
+          font-weight: 600;
+          background: #f1f5f9;
+        }
+        .swipe-left { color: #15803d; }
+        .swipe-right { color: #d97706; }
+        .swipe-feedback {
+          position: absolute;
+          top: 18px;
+          padding: 10px 18px;
+          border-radius: 12px;
           color: white;
-          font-size: 15px;
-          cursor: pointer;
+          font-weight: 700;
+          font-size: 18px;
+          opacity: 0;
+          z-index: 5;
+          pointer-events: none;
         }
-        .flashcard-actions button:disabled {
-          opacity: .35;
-          cursor: default;
+        .swipe-feedback.left {
+          left: 15px;
+          background: #15803d;
         }
-        .flashcard-dictionary {
-          font-size: 22px;
-          text-decoration: none;
-          margin-left: 10px;
+        .swipe-feedback.right {
+          right: 15px;
+          background: #d97706;
         }
+        .flashcard { position: relative; }
       `;
       document.head.appendChild(style);
     }
@@ -233,7 +283,7 @@ async function loadWords() {
     card.className = "flashcard";
     card.setAttribute("role", "button");
     card.setAttribute("tabindex", "0");
-    card.setAttribute("aria-label", "點擊翻轉單字卡");
+    card.setAttribute("aria-label", "點擊翻轉單字卡，左右滑動選擇熟悉程度");
 
     const inner = document.createElement("div");
     inner.className = "flashcard-inner";
@@ -244,22 +294,23 @@ async function loadWords() {
     const back = document.createElement("div");
     back.className = "flashcard-face flashcard-back";
 
+    const feedbackLeft = document.createElement("div");
+    feedbackLeft.className = "swipe-feedback left";
+    feedbackLeft.textContent = "✓ 記住了";
+
+    const feedbackRight = document.createElement("div");
+    feedbackRight.className = "swipe-feedback right";
+    feedbackRight.textContent = "↻ 還不熟悉";
+
     inner.append(front, back);
-    card.appendChild(inner);
+    card.append(inner, feedbackLeft, feedbackRight);
 
-    const hint = document.createElement("div");
-    hint.className = "flashcard-hint";
-    hint.textContent = "點擊卡片，查看中文解釋";
-
-    const prev = document.createElement("button");
-    prev.textContent = "← 上一個";
-
-    const next = document.createElement("button");
-    next.textContent = "下一個 →";
-
-    const actions = document.createElement("div");
-    actions.className = "flashcard-actions";
-    actions.append(prev, next);
+    const swipeHint = document.createElement("div");
+    swipeHint.className = "swipe-hint";
+    swipeHint.innerHTML = `
+      <div class="swipe-left">← 記住了</div>
+      <div class="swipe-right">還不熟悉 →</div>
+    `;
 
     function showCard() {
       const item = words[currentIndex];
@@ -268,32 +319,66 @@ async function loadWords() {
         `今日單字 ${currentIndex + 1} / ${words.length}`;
 
       card.classList.remove("flipped");
+      card.style.transition = "none";
+      card.style.transform = "translateX(0) rotate(0)";
+      card.style.opacity = "1";
+
+      feedbackLeft.style.opacity = "0";
+      feedbackRight.style.opacity = "0";
+
       front.innerHTML = "";
       back.innerHTML = "";
 
-      const wordRow = document.createElement("div");
-      wordRow.style.display = "flex";
-      wordRow.style.alignItems = "center";
-      wordRow.style.justifyContent = "center";
+      const dictionary = document.createElement("a");
+      dictionary.className = "flashcard-dictionary";
+      dictionary.href =
+        "https://dictionary.cambridge.org/zht/詞典/英語/" +
+        encodeURIComponent(item.word);
+      dictionary.target = "_blank";
+      dictionary.rel = "noopener";
+      dictionary.title = "查字典";
+      dictionary.setAttribute("aria-label", "查字典");
+      dictionary.textContent = "📖";
+      dictionary.addEventListener("click", e => e.stopPropagation());
 
       const word = document.createElement("div");
       word.className = "flashcard-word";
       word.textContent = item.word;
 
-      const link = document.createElement("a");
-      link.className = "flashcard-dictionary";
-      link.href =
-        "https://dictionary.cambridge.org/zht/詞典/英語/" +
-        encodeURIComponent(item.word);
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.title = "查字典";
-      link.textContent = "📖";
+      const sound = document.createElement("button");
+      sound.className = "flashcard-sound";
+      sound.type = "button";
+      sound.textContent = "🔊";
+      sound.title = "聽英文發音";
+      sound.setAttribute("aria-label", "播放英文發音");
 
-      link.addEventListener("click", e => e.stopPropagation());
+      sound.addEventListener("click", e => {
+        e.stopPropagation();
 
-      wordRow.append(word, link);
-      front.append(wordRow, hint);
+        if (!("speechSynthesis" in window)) {
+          alert("此瀏覽器不支援語音播放");
+          return;
+        }
+
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(item.word);
+        utterance.lang = "en-US";
+        utterance.rate = 0.85;
+
+        const voices = window.speechSynthesis.getVoices();
+        const englishVoice = voices.find(v => v.lang === "en-US");
+
+        if (englishVoice) utterance.voice = englishVoice;
+
+        window.speechSynthesis.speak(utterance);
+      });
+
+      const hint = document.createElement("div");
+      hint.className = "flashcard-hint";
+      hint.textContent = "點擊卡片查看中文解釋";
+
+      front.append(dictionary, word, sound, hint);
 
       const meaning = document.createElement("div");
       meaning.className = "flashcard-meaning";
@@ -301,6 +386,7 @@ async function loadWords() {
         item.chinese_meaning || "尚未設定中文意思";
 
       const pos = document.createElement("div");
+      pos.className = "flashcard-pos";
       pos.textContent = item.part_of_speech || "";
 
       const example = document.createElement("div");
@@ -308,16 +394,15 @@ async function loadWords() {
       example.textContent = item.example || "";
 
       back.append(meaning, pos, example);
-
-      prev.disabled = currentIndex === 0;
-      next.disabled = currentIndex === words.length - 1;
     }
 
     function flipCard() {
       card.classList.toggle("flipped");
     }
 
-    card.addEventListener("click", flipCard);
+    card.addEventListener("click", () => {
+      if (!suppressClick) flipCard();
+    });
 
     card.addEventListener("keydown", e => {
       if (e.key === "Enter" || e.key === " ") {
@@ -326,27 +411,87 @@ async function loadWords() {
       }
     });
 
-    prev.addEventListener("click", () => {
-      if (currentIndex > 0) {
-        currentIndex--;
-        showCard();
+    // 左右滑動判斷
+    let startX = 0;
+    let startY = 0;
+    let dragging = false;
+
+    card.addEventListener("pointerdown", e => {
+      if (e.target.closest("a, button")) return;
+
+      startX = e.clientX;
+      startY = e.clientY;
+      dragging = true;
+      card.setPointerCapture(e.pointerId);
+    });
+
+    card.addEventListener("pointermove", e => {
+      if (!dragging) return;
+
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+
+      if (Math.abs(dx) < Math.abs(dy)) return;
+
+      card.style.transition = "none";
+      card.style.transform =
+        `translateX(${dx}px) rotate(${dx * 0.04}deg)`;
+
+      feedbackLeft.style.opacity = dx < -35
+        ? Math.min(1, Math.abs(dx) / 100)
+        : "0";
+
+      feedbackRight.style.opacity = dx > 35
+        ? Math.min(1, dx / 100)
+        : "0";
+    });
+
+    card.addEventListener("pointerup", e => {
+      if (!dragging) return;
+      dragging = false;
+
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+
+      if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy)) {
+        suppressClick = true;
+
+        const remembered = dx < 0;
+
+        card.style.transition = "transform .25s, opacity .25s";
+        card.style.transform =
+          `translateX(${remembered ? "-130%" : "130%"}) rotate(${remembered ? "-15deg" : "15deg"})`;
+        card.style.opacity = "0";
+
+        setTimeout(() => {
+          // 第一階段只切換卡片，不寫入資料庫
+          currentIndex = (currentIndex + 1) % words.length;
+          showCard();
+          suppressClick = false;
+        }, 260);
+      } else {
+        card.style.transition = "transform .2s";
+        card.style.transform = "translateX(0) rotate(0)";
+        feedbackLeft.style.opacity = "0";
+        feedbackRight.style.opacity = "0";
+
+        if (Math.abs(dx) > 10) suppressClick = true;
+        setTimeout(() => {
+          suppressClick = false;
+        }, 300);
       }
     });
 
-    next.addEventListener("click", () => {
-      if (currentIndex < words.length - 1) {
-        currentIndex++;
-        showCard();
-      }
+    card.addEventListener("pointercancel", () => {
+      dragging = false;
+      card.style.transition = "transform .2s";
+      card.style.transform = "translateX(0) rotate(0)";
+      feedbackLeft.style.opacity = "0";
+      feedbackRight.style.opacity = "0";
     });
 
-    wrap.append(progress, card, actions);
+    wrap.append(progress, card, swipeHint);
     list.appendChild(wrap);
-
-    if (words.length === 0) {
-      list.textContent = "目前沒有單字資料";
-      return;
-    }
 
     showCard();
 
