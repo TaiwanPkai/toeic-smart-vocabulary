@@ -101,56 +101,52 @@
 </main>
 
 <script>
-  const API_URL = "";
+  const API_URL = "https://script.google.com/macros/s/AKfycbxAnfXD7C7pIrxGzvTvpU0XQtSdJyLJal4jeXemHztLMF2vnDjvU6pRHCdmFtPRSE5OGg/exec";
 
-  async function loadWords() {
-    const list = document.getElementById("word-list");
+ 
+async function loadWords() {
+  const list = document.getElementById("word-list");
 
-    if (!API_URL) {
-      list.innerHTML = `
-        <div class="card word-card">
-          <div class="word">網站首頁已建立！</div>
-          <div class="meaning">
-            下一步將連接 Google 試算表，載入你的 30 個多益單字。
-          </div>
-          <span class="tag">準備連線資料庫</span>
-        </div>`;
-      return;
+  try {
+    const response = await fetch(API_URL + "?action=getWords");
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.message || "資料讀取失敗");
     }
 
-    try {
-      const response = await fetch(API_URL + "?action=getWords");
-      const words = await response.json();
+    list.innerHTML = "";
 
-      list.innerHTML = "";
+    result.data.slice(0, 10).forEach(item => {
+      const card = document.createElement("div");
+      card.className = "card word-card";
 
-      words.slice(0, 10).forEach(item => {
-        const card = document.createElement("div");
-        card.className = "card word-card";
+      const word = document.createElement("div");
+      word.className = "word";
+      word.textContent = item.word;
 
-        const word = document.createElement("div");
-        word.className = "word";
-        word.textContent = item.word;
+      const meaning = document.createElement("div");
+      meaning.className = "meaning";
+      meaning.textContent =
+        item.chinese_meaning || "尚未設定中文意思";
 
-        const meaning = document.createElement("div");
-        meaning.className = "meaning";
-        meaning.textContent = item.chinese_meaning || "尚未設定中文意思";
+      const link = document.createElement("a");
+      link.href = item.cambridge_url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "Cambridge 字典查詢";
 
-        const link = document.createElement("a");
-        link.href = item.cambridge_url;
-        link.target = "_blank";
-        link.rel = "noopener";
-        link.textContent = "Cambridge 字典查詢";
+      card.append(word, meaning, link);
+      list.appendChild(card);
+    });
 
-        card.append(word, meaning, link);
-        list.appendChild(card);
-      });
-    } catch (error) {
-      list.textContent = "資料載入失敗，請稍後再試。";
-    }
+  } catch (error) {
+    list.textContent =
+      "資料載入失敗：" + error.message;
   }
+}
 
-  loadWords();
+loadWords();
 </script>
 
 </body>
