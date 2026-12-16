@@ -380,7 +380,7 @@ async function loadWords() {
         "<strong>$1</strong>"
       );
       
-      front.append(dictionary, word, sound, frontExample, hint, familiarityHint);
+      front.append(dictionary, word, sound, frontExample, hint);
 
       const meaning = document.createElement("div");
       meaning.className = "flashcard-meaning";
@@ -399,7 +399,7 @@ async function loadWords() {
         "<strong>$1</strong>"
 );
 
-back.append(meaning, pos, example);
+back.append(meaning, pos, example, familiarityHint);
     }
 
     function flipCard() {
