@@ -371,7 +371,14 @@ async function loadWords() {
         <span style="color:#D97706">還不熟悉 →</span>
       `;
       
-      front.append(dictionary, word, sound, hint, familiarityHint);
+      const frontExample = document.createElement("div");
+      frontExample.className = "flashcard-example";
+      frontExample.innerHTML = (item.example || "").replace(
+        regex,
+        "<strong>$1</strong>"
+      );
+      
+      front.append(dictionary, word, sound, frontExample, hint, familiarityHint);
 
       const meaning = document.createElement("div");
       meaning.className = "flashcard-meaning";
@@ -384,9 +391,16 @@ async function loadWords() {
 
       const example = document.createElement("div");
       example.className = "flashcard-example";
-      example.textContent = item.example || "";
+      
+      const escapedWord = item.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(`(${escapedWord})`, "gi");
+      
+      example.innerHTML = (item.example || "").replace(
+        regex,
+        "<strong>$1</strong>"
+);
 
-      back.append(meaning, pos, example);
+back.append(meaning, pos, example);
     }
 
     function flipCard() {
