@@ -317,7 +317,9 @@ async function loadWords() {
       dictionary.setAttribute("aria-label", "查字典");
       dictionary.textContent = "📖";
       dictionary.addEventListener("click", e => e.stopPropagation());
-
+      
+      const escapedWord = item.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(`(${escapedWord})`, "gi");
       const word = document.createElement("div");
       word.className = "flashcard-word";
       word.textContent = item.word;
