@@ -208,7 +208,7 @@ async function loadWords() {
           transform: rotateY(180deg);
           background: #f8fafc;
           justify-content: flex-start;
-          padding: 42px 28px 28px;
+          padding: 28px;
           gap: 14px;
         }
         .flashcard-dictionary {
@@ -232,6 +232,11 @@ async function loadWords() {
           align-items: center;
           justify-content: center;
         }
+        .flashcard-speaker-space {
+          width: 64px;
+          height: 94px;
+          flex-shrink: 0;
+        }
         .flashcard-hint {
           color: #999;
           font-size: 13px;
@@ -242,11 +247,6 @@ async function loadWords() {
   font-weight: 700;
   overflow-wrap: anywhere;
   margin: 0;
-  position: absolute;
-  top: 38%;
-  left: 28px;
-  right: 28px;
-  transform: translateY(-50%);
 }
 
 .flashcard-meaning {
@@ -268,6 +268,11 @@ async function loadWords() {
           font-size: 16px;
           line-height: 1.7;
           margin-top: 20px;
+        }
+        .flashcard-example-zh {
+          font-size: 15px;
+          line-height: 1.7;
+          margin-top: 0;
         }
         .swipe-hint {
           display: flex;
@@ -455,24 +460,35 @@ async function loadWords() {
       pos.className = "flashcard-pos";
       pos.textContent = item.part_of_speech || "";
 
+      const meaning = document.createElement("div");
+      meaning.className = "flashcard-meaning";
+      meaning.textContent =
+        item.chinese_meaning || "尚未設定中文意思";
+      
+      const speakerSpace = document.createElement("div");
+      speakerSpace.className = "flashcard-speaker-space";
+      
       const example = document.createElement("div");
       example.className = "flashcard-example";
-
+      
       example.innerHTML = (item.example || "").replace(
         regex,
         "<strong>$1</strong>"
-);
-const exampleTranslation = document.createElement("div");
-exampleTranslation.className = "flashcard-example-zh";
-exampleTranslation.textContent = item.example_zh || "暫無中文翻譯";
+      );
+      
+      const exampleTranslation = document.createElement("div");
+      exampleTranslation.className = "flashcard-example-zh";
+      exampleTranslation.textContent =
+        item.example_zh || "暫無中文翻譯";
+      
+      back.append(
+        meaning,
+        speakerSpace,
+        example,
+        exampleTranslation,
+        familiarityHint
+      );
 
-back.append(
-  meaning,
-  pos,
-  example,
-  exampleTranslation,
-  familiarityHint
-);
     }
 
     function flipCard() {
