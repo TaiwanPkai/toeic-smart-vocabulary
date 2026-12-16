@@ -455,15 +455,6 @@ async function loadWords() {
       meaning.className = "flashcard-meaning";
       meaning.textContent =
         item.chinese_meaning || "尚未設定中文意思";
-
-      const pos = document.createElement("div");
-      pos.className = "flashcard-pos";
-      pos.textContent = item.part_of_speech || "";
-
-      const meaning = document.createElement("div");
-      meaning.className = "flashcard-meaning";
-      meaning.textContent =
-        item.chinese_meaning || "尚未設定中文意思";
       
       const speakerSpace = document.createElement("div");
       speakerSpace.className = "flashcard-speaker-space";
